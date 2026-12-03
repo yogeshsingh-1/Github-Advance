@@ -40,10 +40,10 @@ Developer APIs
 
 Username + password ko Base64 encode karke bheja jata hai.
 
-6. OAuth 2.0
+6.  mainly authorization framework hai, authentication protocol strictly nahi.
+OAuth 2.0
 
-OAuth mainly authorization framework hai, authentication protocol strictly nahi.
-
+OAuth
 7. OpenID Connect (OIDC)
 
 OIDC, OAuth 2.0 ke upar authentication layer provide karta hai.
