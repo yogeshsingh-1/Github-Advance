@@ -13,8 +13,17 @@
   "type": "module",
   "dependencies": {
     "@types/node": "^25.8.0",
+    "dayjs": "^1.11.23",
     "pg": "^8.23.1",
     "pg-hstore": "^2.3.4",
     "sequelize": "^6.37.8"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yogeshsingh-1/Github-Advance.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yogeshsingh-1/Github-Advance/issues"
+  },
+  "homepage": "https://github.com/yogeshsingh-1/Github-Advance#readme"
 }
