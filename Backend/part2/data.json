@@ -1,55 +1,118 @@
 [
-  { "Code": "PPAY108", "Message": "Payment Doc. Date is required." },
-  { "Code": "PPAY109", "Message": "Payment Doc. No. is required." },
-  { "Code": "PPAY110", "Message": "Supplier Name is required." },
-  { "Code": "PPAY111", "Message": "Payment Amount  is required." },
-  { "Code": "PPAY112", "Message": "Payment Date is required." },
-  { "Code": "PPAY113", "Message": "Invoice Number is required." },
-  { "Code": "PPAY114", "Message": "Payment Made On is required." },
   {
-    "Code": "PPAY115",
-    "Message": "Payment Made On cannot be earlier than the Payment Date."
-  },
-  { "Code": "PPAY116", "Message": "Allocated Amount is required." },
-  {
-    "Code": "PPAY117",
-    "Message": "Payment amount cannot be greater than the due amount."
+    "Code": "PSI101",
+    "Message": "The selected supplier is already in use and cannot be deleted.",
+    "DocumentId": "document"
   },
   {
-    "Code": "PPAY118",
-    "Message": "Total Allocated Amount cannot exceed Payment Amount."
-  },
-  { "Code": "PPAY101", "Message": "Payment Doc. No. already exists." },
-  {
-    "Code": "PPAY102",
-    "Message": "The selected supplier is already in use and cannot be deleted."
+    "Code": "PSI101_FK",
+    "Message": "Provided supplier is not present.",
+    "DocumentId": "document"
   },
   {
-    "Code": "PPAY103",
-    "Message": "The selected bank is already in use and cannot be deleted."
+    "Code": "PSI102",
+    "Message": "The selected template is already in use and cannot be deleted.",
+    "DocumentId": "document"
   },
   {
-    "Code": "PPAY104",
-    "Message": "The selected template is already in use and cannot be deleted."
+    "Code": "PSI102_FK",
+    "Message": "Provided template is not present.",
+    "DocumentId": "document"
   },
   {
-    "Code": "PPAY106",
-    "Message": "Payments have already been recorded for this invoice and it cannot be deleted."
-  },
-  { "Code": "PPAY119", "Message": "Payment Mode is required." },
-  { "Code": "PPAY120", "Message": "Payment Type is required." },
-  {
-    "Code": "PPAY121",
-    "Message": "Allocated Amount cannot exceed Balance Due."
+    "Code": "PSI103",
+    "Message": "The selected currency is already in use and cannot be deleted.",
+    "DocumentId": "document"
   },
   {
-    "Code": "PPAY122",
-    "Message": "Payment Doc. Date cannot exceed Current Date."
+    "Code": "PSI103_FK",
+    "Message": "Provided currency is not present.",
+    "DocumentId": "document"
   },
   {
-    "Code": "PPAY123",
-    "Message": "Payment Date cannot be before Payment Doc. Date."
+    "Code": "PSI104",
+    "Message": "The selected term and condition is already in use and cannot be deleted.",
+    "DocumentId": "document"
   },
-  { "Code": "PPAY124", "Message": "Allocated Amount must be greater than 0." },
-  { "Code": "PPAY125", "Message": "Payment Amount must be greater than 0." }
+  {
+    "Code": "PSI104_FK",
+    "Message": "Provided term and condition is not present.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI105",
+    "Message": "The provided document number already exists in the current financial year.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI106",
+    "Message": "The selected stock item is already in use and cannot be deleted.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI106_FK",
+    "Message": "Provided stock item is not present.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI107",
+    "Message": "The selected other charge is already in use and cannot be deleted.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI107_FK",
+    "Message": "Provided other charge is not present.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI108",
+    "Message": "The selected warehouse is already in use and cannot be deleted.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI108_Fk",
+    "Message": "Provided warehouse is not present.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI109",
+    "Message": "The selected port is already in use and cannot be deleted.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI109_FK",
+    "Message": "Provided port is not present.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI110",
+    "Message": "PO Date cannot be after the Doc. Date",
+    "DocumentId": "document"
+  },
+  { "Code": "PSI111", "Message": "Invalid PO Date", "DocumentId": "document" },
+  {
+    "Code": "PSI112",
+    "Message": "This invoice cannot be deleted because it is linked to other documents.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI113",
+    "Message": "Self Invoice amount cannot exceed the linked document's total amount.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI114",
+    "Message": "Self Invoice can only be created for Overseas or Unregistered Consumer GST categories.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI115",
+    "Message": "For Overseas transactions, only service items are allowed in Self Invoices.",
+    "DocumentId": "document"
+  },
+  {
+    "Code": "PSI116",
+    "Message": "Self Invoice Date cannot be earlier than the linked Purchase Invoice Date.",
+    "DocumentId": "document"
+  }
 ]
