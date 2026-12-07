@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <p>Main Para</p>
+    <iframe src="./frame.html"></iframe>
+    <!-- Learn SOP from MDN -->
+    <!-- select iframe element usin parent element -->
+    <script defer>
+
+        const frame = document.querySelector('iframe');
+
+        frame.addEventListener('load', () => {
+            const frameDocument = frame.contentDocument; //frame.contentDocument give the access of child document
+
+            console.log(
+                frameDocument.querySelector('.frame').textContent
+            );
+        });
+    </script>
+</body>
+
+</html>
