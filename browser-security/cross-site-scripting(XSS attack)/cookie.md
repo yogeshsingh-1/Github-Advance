@@ -38,3 +38,18 @@ This behaviours was exploited by SameSite gives developers control over when coo
     - SameSite= None
     - Secure = flag  (must be https )
 - This is the only value that does not protect against CSRF.
+
+
+
+# Note 
+
+SameSite=Lax: Ismein cookies same-site aur cross-site dono requests mein send ki ja sakti hain.
+
+- Same-Site: Sabhi HTTP methods (GET, POST, PUT, PATCH, DELETE) mein cookies send ki ja sakti hain.
+- Cross-Site: Cookies sirf tab send ki jaati hain jab request Top-Level Navigation ho aur HTTP method safe ho, jaise GET. Referer header se koi farak nahi padta.
+Cross-site mein fetch(), AJAX, <img>, <iframe> aur <script> ke through GET request karne par bhi cookie send nahi hoti, kyunki ye Top-Level Navigation nahi hain.
+
+Note: Cookie send hone ke liye Domain, Path, Secure aur credentials ke rules bhi satisfy hone chahiye. 
+
+Top-Level Navigation kya hai?
+Jab browser ka main webpage ek URL se doosre URL par navigate karta hai, toh use Top-Level Navigation kehte hain.
