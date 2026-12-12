@@ -24,3 +24,28 @@ function ratelimiter(req, res, next) {
   }
   next();
 }
+
+function ratelimiter1(req, res, next) {
+  const currentTime = Date.now();
+  const ip = req.ip;
+  const data = rateLimiterData.get(ip);
+
+  if (!data || currentTime - data.startTime >= 10000) {
+    rateLimiterData.set(ip, {
+      startTime: currentTime,
+      count: 1,
+    });
+
+    return next();
+  }
+
+  data.count++;
+
+  if (data.count > 2) {
+    return res.status(429).json({
+      msg: "Too Many Requests.",
+    });
+  }
+
+  next();
+}
