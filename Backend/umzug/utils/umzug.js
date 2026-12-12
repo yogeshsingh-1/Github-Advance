@@ -8,7 +8,14 @@ function getUmzugInstance(schema) {
     sequelize.modelManager.removeModel(sequelize.model(modelName));
   }
   const umzug = new Umzug({
-    migrations: { glob: "migrations/*.js" },
+    migrations: {
+      glob: [
+        "src/migrations/tenant/*.ts",
+        {
+          ignore: "**/20261210120000-migration.ts",
+        },
+      ],
+    },
     context: {
       queryInterface: sequelize.getQueryInterface(),
       schema: schema,
