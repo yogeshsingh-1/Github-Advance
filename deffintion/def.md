@@ -106,3 +106,38 @@ Remember:
 
 - Reverse Proxy = Receives and forwards requests.
 - Load Balancer = Decides which backend server should receive a request.
+
+# Throttle
+
+Throttle means controlling or slowing down the rate of an operation.
+
+In API development, throttling is used to control the rate at which incoming requests are processed.
+
+Example: If a user sends too many API requests, the server starts delaying their processing.
+
+- Throttle ka matlab hai kisi operation ki speed ya rate ko control karna.
+
+For example, jaise hi user 10 requests ki limit cross karta hai, hum uski subsequent requests ki processing mein delay lagana shuru kar dete hain.
+
+Yahan request processing mein delay lagana throttling hai.
+
+# Threshold
+
+Threshold means a predefined limit or boundary, after which a specific action is triggered.
+
+Example: If a user sends more than 10 requests per minute, the server starts applying throttling.
+
+Here, 10 requests per minute is the threshold.
+
+- Threshold ka matlab hai ek predefined limit, jiske cross hone par koi specific action liya jata hai.
+
+For example, humne decide kiya ki ek user 1 minute mein 10 requests bina kisi delay ke kar sakta hai.
+
+Yahan 10 requests per minute hamara threshold hai.
+
+Threshold khud koi action perform nahi karta. Ye sirf decide karta hai ki action kab lena hai.
+
+In simple Hinglish:
+
+- Threshold: Kitni requests ke baad action lena hai.
+- Throttle: Limit cross hone ke baad request processing ki speed ko control karna.
