@@ -2,8 +2,10 @@ import express from "express";
 import * as client from "openid-client";
 import { randomUUID } from "node:crypto";
 import { URL } from "node:url";
+import cookieParser from "cookie-parser";
+import cors from "cors";
 const app = express();
-const issuer = new URL("http://127.0.0.1:8080/realms/myrealm");
+const issuer = new URL("http://localhost:8080/realms/myrealm");
 const client_id = "yogesh";
 const clientSecret =
   "YmXkfUpsaXzGpmwM2ia7ixCMm5QPBrIBwFpQtoLwdCpfyT1vchEytw5c6snsxKFNsb5cNskzOMScnT7k7yaAz5";
@@ -19,73 +21,124 @@ const config = await client.discovery(
   },
 );
 
+const authTransactions = new Map();
 // console.log(process.env.client_id);
 // console.log(process.env.client_secret);
 app.use(express.json());
-app.use((req, res, next) => {
-  res.set({
-    "Access-Control-Allow-Origin": "http://localhost:5500",
-    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Access-Control-Allow-Credentials": "true",
-  });
+app.use(cookieParser());
 
-  next();
-});
-let nonce = randomUUID();
-let code_verifier = client.randomPKCECodeVerifier();
-console.log(nonce);
+app.use(
+  cors({
+    origin: "http://localhost:5500",
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    credentials: true,
+  }),
+);
+// app.use((req, res, next) => {
+//   res.set({
+//     "Access-Control-Allow-Origin": "http://localhost:5500",
+//     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+//     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+//     "Access-Control-Allow-Credentials": "true",
+//   });
+
+//   next();
+// });
+
+// console.log(nonce);
 app.get("/", (req, res) => {
   return res.send("<a href='/keycloak'>Login to keycloak</a>");
 });
 app.get("/keycloak", async (req, res) => {
-  let code_challenge_method = "S256";
-
+  let nonce = client.randomNonce();
+  const state = client.randomState();
+  let code_verifier = client.randomPKCECodeVerifier();
   let code_challenge = await client.calculatePKCECodeChallenge(code_verifier);
 
   let parameters = {
     redirect_uri,
     scope: "openid email profile",
     code_challenge,
-    code_challenge_method,
+    code_challenge_method: "S256",
     prompt: "login",
     nonce,
+    state,
   };
+  const transactionId = randomUUID();
+
+  authTransactions.set(transactionId, {
+    nonce,
+    state,
+    code_verifier,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+  });
   let redirectTo = client.buildAuthorizationUrl(config, parameters);
-  // console.log(redirectTo)
-  res.redirect(redirectTo);
+  res.cookie("auth_transaction", transactionId, cookieOption(10 * 60 * 1000));
+  res.status(200).json({ redirect_uri: redirectTo });
 });
 app.get("/auth/callback", async (req, res) => {
-  console.log(req.query);
-  const { code } = req.query;
-  if (!code) return res.send("Unauthorized!.");
+  try {
+    console.log(req.cookies);
+    const transactionId = req.cookies.auth_transaction;
+    console.log(transactionId);
+    const transaction = authTransactions.get(transactionId);
 
-  const currentUrl = new URL(req.originalUrl, "http://localhost:4000");
-  const tokens = await client.authorizationCodeGrant(config, currentUrl, {
-    pkceCodeVerifier: code_verifier,
-    // expectedState: state,
-    expectedNonce: nonce,
-    idTokenExpected: true,
-  });
-  console.log("details", tokens.authorization_details);
-  const { access_token } = tokens;
+    if (!transaction || transaction.expiresAt <= Date.now()) {
+      authTransactions.delete(transactionId);
+      return res.sendStatus(401);
+    }
+    authTransactions.delete(transactionId);
+    res.clearCookie("auth_transaction", cookieOption());
+    const { code } = req.query;
+    console.log("Query data", req.query);
+    if (!code) return res.send("Unauthorized!.");
 
-  const { sub } = tokens.claims();
+    const currentUrl = new URL(req.originalUrl, "http://localhost:4000");
+    const tokens = await client.authorizationCodeGrant(config, currentUrl, {
+      pkceCodeVerifier: transaction.code_verifier,
+      expectedState: transaction.state,
+      expectedNonce: transaction.nonce,
+      idTokenExpected: true,
+    });
+    console.log("details", tokens.authorization_details);
+    const { access_token } = tokens;
 
-  const userInfo = await client.fetchUserInfo(config, access_token, sub);
+    // console.log(tokens.claims());
+    const { sub, sid } = tokens.claims();
 
-  return res.json(userInfo);
+    const userInfo = await client.fetchUserInfo(config, access_token, sub);
+    // client.buildEndSessionUrl(config);
+    const user = await client.fetchUserInfo(
+      config,
+      access_token,
+      tokens.claims().sub,
+    );
+    console.log(sid);
+    res.cookie("sid", sid, cookieOption(6 * 60 * 60 * 1000));
+    return res.redirect("http://localhost:5500");
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      message: "Authentication failed",
+    });
+  }
 });
 
 app.listen("4000", "0.0.0.0", () =>
   console.log("server is listening on port 4000"),
 );
 
+function cookieOption(maxAge) {
+  const options = {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: false,
+    path: "/",
+  };
 
-// http://localhost:4000/auth/callback?session_state=YbhEP6zI9ZjIJgZ-vNiJJMem&iss=http%3A%2F%2F127.0.0.1%3A8080%2Frealms%2Fmyrealm&code=c00e4817-19b6-d537-e68e-90adb2154ae6.YbhEP6zI9ZjIJgZ-vNiJJMem.ffe97178-3eda-4cda-8b4f-a4c08dc7e468
+  if (maxAge != null) {
+    options.maxAge = maxAge;
+  }
 
-// Bhai, state aur nonce dono security parameters hain, lekin dono ka purpose alag hai.
-// - State: Authorization request aur callback ko verify karta hai. (in query)
-// - Nonce: Authentication request aur ID token ko verify karta hai. (in token)
-
-// docker run -d --name keycloak -p 127.0.0.1:8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.8.3 start-dev
+  return options;
+}

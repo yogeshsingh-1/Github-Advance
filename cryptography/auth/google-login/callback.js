@@ -52,4 +52,4 @@ if (!query) {
   id.style.color = "red";
   id.textContent = query.get("msg");
 }
-setTimeout(() => window.close(), 1000);
+setTimeout(() => window.close(), 500);

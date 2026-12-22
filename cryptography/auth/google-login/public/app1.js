@@ -29,7 +29,7 @@ function openGoogle() {
   );
 }
 async function fetchRequest() {
-  debugger;
+  // debugger;
   let payload = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: {
