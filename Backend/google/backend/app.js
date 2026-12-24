@@ -6,7 +6,7 @@ import path from "node:path";
 import {
   loginHandler,
   logoutHandler,
-  keycloakLoginUrl,
+  keycloakLoginUrl, backchannelLogoutHandler
 } from "./controller/keycloak.controller.js";
 
 const app = express();
@@ -16,9 +16,10 @@ export const sessionPath = path.join(
   "json",
   "authSession.json",
 );
- 
+
 app.use(express.json());
 app.use(cookieParser());
+app.use(express.urlencoded({ extended: true }));
 
 app.use(
   cors({
@@ -31,8 +32,13 @@ app.use(
 app.get("/", (req, res) => {
   return res.send("<a href='/keycloak'>Login to keycloak</a>");
 });
+
 app.get("/keycloak", keycloakLoginUrl);
 app.get("/auth/callback", loginHandler);
+
+app.post(
+  "/auth/backchannel-logout", backchannelLogoutHandler
+);
 
 // Protected Routes
 app.use(authMiddleware);

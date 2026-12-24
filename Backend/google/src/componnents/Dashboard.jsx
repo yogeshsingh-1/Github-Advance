@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 // import { GoogleLogin } from "@react-oauth/google";
 const Dashboard = () => {
-  const url = import.meta.env.VITE_URL;
+  const url = 'http://localhost:4000';
   const [user, setUser] = useState(null);
   async function userSession() {
     try {
@@ -62,7 +62,7 @@ const Dashboard = () => {
       <div className="flex w-full h-14 bg-zinc-400 items-center pl-20 pr-15 justify-between ">
         <div className="font-semibold text-2xl">Dashboard</div>
         <div className="flex gap-4 items-center">
-          <div className="font-semibold">{user?.name.toUpperCase()}</div>
+          <div className="font-semibold">{user?.name?.toUpperCase()}</div>
           <button
             onClick={handleLogoutFromMygstcafe}
             className="rounded-sm px-4 py-1 bg-red-700 text-white cursor-pointer text-sm font-semibold"

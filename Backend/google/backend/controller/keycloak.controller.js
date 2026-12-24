@@ -3,9 +3,11 @@ import { randomUUID } from "node:crypto";
 import { URL } from "node:url";
 import { sessionPath } from "../app.js";
 import { readFileSync, writeFileSync } from "node:fs";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import jwt from "jsonwebtoken";
 const SESSION_TTL = 6 * 60 * 60 * 1000;
 const authTransactions = new Map();
-const issuer = new URL("http://127.0.0.1:8081/realms/myrealm");
+const issuer = new URL("http://127.0.0.1:8080/realms/myrealm");
 const client_id = "yogesh";
 const clientSecret =
   "YmXkfUpsaXzGpmwM2ia7ixCMm5QPBrIBwFpQtoLwdCpfyT1vchEytw5c6snsxKFNsb5cNskzOMScnT7k7yaAz5";
@@ -18,6 +20,17 @@ const config = await client.discovery(
     execute: [client.allowInsecureRequests],
   },
 );
+const metadata = config.serverMetadata();
+
+const JWKS = createRemoteJWKSet(
+  new URL(metadata.jwks_uri)
+);
+
+const LOGOUT_EVENT =
+  "http://schemas.openid.net/event/backchannel-logout";
+const publicKey = `-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApIozgrFQ0wo9TipEf2hahgkuysM4KiF7F2BRtwrviXyEVPc2Fy2dMp2bnpXAeh00J9e4DBUOE0Bbw+3wofk1Da0eQICKeI7tPnBR6ol1HJlBpLPePJvuWhnH/GBxSMakJjMapmPykCwthEMkMUmXSUJdOXtjOfneyF3lWw1zWqzjStEeCukw/X2J/0uJBYUZL6wbQ4a0PWFEwQzKXxmyLdHx5X45yXp5PljQUd3qZPNAtBsjwBnfXSK2XwuS+OocxSLWQoiTBl0e/0/emS0iruQ6SGll8ZFGNIQvp/KREyyZY2pDi8h8ORe3+OroofZILhQT6mATTkvOVnLv6+GIYwIDAQAB
+-----END PUBLIC KEY-----`
 
 const redirect_uri = "http://localhost:4000/auth/callback";
 
@@ -148,6 +161,73 @@ export async function logoutHandler(req, res) {
     });
   }
 }
+const BACKCHANNEL_LOGOUT_EVENT =
+  "http://schemas.openid.net/event/backchannel-logout";
+
+export async function backchannelLogoutHandler(req, res) {
+  const { logout_token } = req.body ?? {};
+
+  if (typeof logout_token !== "string") {
+    return res.sendStatus(400);
+  }
+
+  let payload;
+
+  // Verify Keycloak logout token
+  try {
+    payload = jwt.verify(logout_token, publicKey, {
+      algorithms: ["RS256"],
+      issuer: issuer.toString(),
+      audience: client_id,
+      maxAge: "5m",
+      clockTolerance: 5,
+    });
+
+    const event = payload.events?.[BACKCHANNEL_LOGOUT_EVENT];
+
+    // Validate logout token claims
+    if (
+      !event ||
+      typeof event !== "object" ||
+      Array.isArray(event) ||
+      typeof payload.sid !== "string" ||
+      !payload.sid ||
+      typeof payload.exp !== "number" ||
+      typeof payload.iat !== "number" ||
+      payload.iat > Date.now() / 1000 + 5 ||
+      typeof payload.jti !== "string" ||
+      Object.hasOwn(payload, "nonce")
+    ) {
+      return res.sendStatus(400);
+    }
+
+  } catch (error) {
+    console.error("Invalid logout token:", error.name);
+    return res.sendStatus(400);
+  }
+
+  // Remove application sessions
+  try {
+    const sessions = JSON.parse(
+      readFileSync(sessionPath, "utf-8")
+    );
+
+    const updatedSessions = sessions.filter(
+      (session) => session.keycloakSid !== payload.sid
+    );
+
+    writeFileSync(
+      sessionPath,
+      JSON.stringify(updatedSessions, null, 2)
+    );
+
+    return res.sendStatus(200);
+
+  } catch (error) {
+    console.error("Session removal failed:", error.name);
+    return res.sendStatus(500);
+  }
+}
 
 export function cookieOption(maxAge) {
   const options = {
@@ -163,3 +243,31 @@ export function cookieOption(maxAge) {
 
   return options;
 }
+
+
+
+// const { payload } = await jwtVerify(logout_token, JWKS, {
+//   issuer: metadata.issuer,
+//   audience: client_id,
+//   algorithms: ["RS256"],
+//   requiredClaims: ["iat", "exp", "jti", "events"],
+//   maxTokenAge: "5 minutes",
+//   clockTolerance: 5,
+// }) //  key ,payload , protectedheader
+
+// const event = payload.events?.[LOGOUT_EVENT];
+
+// if (
+//   !event ||
+//   typeof event !== "object" ||
+//   Array.isArray(event) ||
+//   typeof payload.sid !== "string" ||
+//   !payload.sid ||
+//   typeof payload.jti !== "string" ||
+//   Object.hasOwn(payload, "nonce")
+// ) {
+//   return res.sendStatus(400);
+// }
+
+// Backchannel Logout flow
+// Isme Keycloak automatically tumhare backend ko notify karega jab administrator kisi user ka session terminate karega. 
