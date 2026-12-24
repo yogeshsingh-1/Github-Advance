@@ -5,7 +5,7 @@ import { sessionPath } from "../app.js";
 import { readFileSync, writeFileSync } from "node:fs";
 const SESSION_TTL = 6 * 60 * 60 * 1000;
 const authTransactions = new Map();
-const issuer = new URL("http://localhost:8080/realms/myrealm");
+const issuer = new URL("http://127.0.0.1:8081/realms/myrealm");
 const client_id = "yogesh";
 const clientSecret =
   "YmXkfUpsaXzGpmwM2ia7ixCMm5QPBrIBwFpQtoLwdCpfyT1vchEytw5c6snsxKFNsb5cNskzOMScnT7k7yaAz5";
@@ -46,7 +46,7 @@ export async function keycloakLoginUrl(req, res) {
   });
   let redirectTo = client.buildAuthorizationUrl(config, parameters);
   res.cookie("auth_transaction", transactionId, cookieOption(10 * 60 * 1000));
-  // res.status(200).json({ redirect_uri: redirectTo });
+  // res.status(200).json({ redirectTo });
   return res.redirect(302, redirectTo.toString());
 }
 export async function loginHandler(req, res) {
@@ -73,7 +73,7 @@ export async function loginHandler(req, res) {
       idTokenExpected: true,
     });
     const { id_token } = tokens;
-    console.log(tokens.claims());
+    // console.log(tokens.claims());
     const { sub, sid, preferred_username: name } = tokens.claims();
 
     // Read existing sessions
@@ -107,6 +107,7 @@ export async function loginHandler(req, res) {
     res.cookie("sid", sessionId, cookieOption(SESSION_TTL));
 
     return res.redirect("http://localhost:5500");
+    // return res.status(301).json({ redirectTo: "http://localhost:5500" });
   } catch (error) {
     console.error("Authentication failed:", error.name);
     return res.status(500).json({
@@ -130,15 +131,17 @@ export async function logoutHandler(req, res) {
 
     const logoutUrl = client.buildEndSessionUrl(config, {
       client_id,
-      post_logout_redirect_uri: "http://localhost:4000",
+      post_logout_redirect_uri: "http://localhost:5500",
       id_token_hint: currentUserSession.id_token,
       // state: client.randomState(),
     });
+    console.log(logoutUrl);
 
     // Clear application session cookie
     res.clearCookie("sid", cookieOption()); // Redirect to Keycloak logout endpoint
     console.log(logoutUrl);
-    return res.redirect(302, logoutUrl.toString());
+    // return res.redirect(302, logoutUrl.toString());
+    return res.status(200).json({ redirectTo: logoutUrl });
   } catch (error) {
     return res.status(500).json({
       message: "Logout failed.",

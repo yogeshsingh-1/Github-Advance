@@ -36,7 +36,7 @@ app.get("/auth/callback", loginHandler);
 
 // Protected Routes
 app.use(authMiddleware);
-app.get("/logout", logoutHandler);
+app.post("/logout", logoutHandler);
 
 app.get("/home", (req, res) => {
   const { sub, name } = req.user;

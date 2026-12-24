@@ -5,15 +5,16 @@ const Login = () => {
   const navigate = useNavigate();
   const url = import.meta.env.VITE_URL;
   async function handleLoginToKeycloak() {
-    let result = await fetch(`${url}/keycloak`, {
-      method: "GET",
-      credentials: "include",
-    });
-    result = await result.json();
-    console.log(result.redirect_uri);
-    if (result?.redirect_uri) {
-      window.location.href = result.redirect_uri;
-    }
+    // let result = await fetch(`${url}/keycloak`, {
+    //   method: "GET",
+    //   credentials: "include",
+    // });
+    // result = await result.json();
+    // console.log(result.redirect_uri);
+    // if (result?.redirect_uri) {
+    //   window.location.href = result.redirect_uri;
+    // }
+    window.location.href = `${url}/keycloak`;
   }
   return (
     <div className="flex w-full h-14 bg-zinc-400 items-center px-20 justify-between">
