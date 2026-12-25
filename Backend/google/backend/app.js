@@ -3,14 +3,16 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import authMiddleware from "./middlewares/authmiddleware.js";
 import path from "node:path";
+import "dotenv/config";
+import csrfProtection from "./middlewares/csrf.middleware.js";
 import {
   loginHandler,
   logoutHandler,
-  keycloakLoginUrl, backchannelLogoutHandler
+  keycloakLoginUrl,
+  backchannelLogoutHandler,
 } from "./controller/keycloak.controller.js";
 
 const app = express();
-
 export const sessionPath = path.join(
   import.meta.dirname,
   "json",
@@ -36,13 +38,11 @@ app.get("/", (req, res) => {
 app.get("/keycloak", keycloakLoginUrl);
 app.get("/auth/callback", loginHandler);
 
-app.post(
-  "/auth/backchannel-logout", backchannelLogoutHandler
-);
-
+app.post("/auth/backchannel-logout", backchannelLogoutHandler);
+app.post("/logout", csrfProtection, logoutHandler);
 // Protected Routes
 app.use(authMiddleware);
-app.post("/logout", logoutHandler);
+// app.post("/logout", logoutHandler);
 
 app.get("/home", (req, res) => {
   const { sub, name } = req.user;
@@ -52,4 +52,3 @@ app.get("/home", (req, res) => {
 app.listen("4000", "0.0.0.0", () =>
   console.log("server is listening on port 4000"),
 );
-

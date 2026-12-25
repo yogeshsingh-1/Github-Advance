@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 // import { GoogleLogin } from "@react-oauth/google";
 const Dashboard = () => {
-  const url = 'http://localhost:4000';
+  const url = "http://localhost:4000";
   const [user, setUser] = useState(null);
   async function userSession() {
     try {
@@ -30,14 +30,23 @@ const Dashboard = () => {
 
   async function handleLogoutToKeycloak() {
     // window.location.href = `${url}/logout`;
-    const { data } = await axios.post(
-      `${url}/logout`,
-      {},
-      { withCredentials: true },
-    );
-    console.log(data);
-    if (data) {
-      window.location.href = data.redirectTo;
+    try {
+      const { data } = await axios.post(
+        `${url}/logout`,
+        {},
+        { withCredentials: true },
+      );
+      console.log(data);
+      if (data) {
+        window.location.href = data.redirectTo;
+      }
+    } catch (error) {
+      console.log("status", error.response?.status);
+      if (error.response?.status === 401) {
+        setUser(null);
+      }
+      console.log(error.response?.data);
+      console.log(error.message);
     }
   }
 

@@ -7,10 +7,10 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import jwt from "jsonwebtoken";
 const SESSION_TTL = 6 * 60 * 60 * 1000;
 const authTransactions = new Map();
-const issuer = new URL("http://127.0.0.1:8080/realms/myrealm");
-const client_id = "yogesh";
-const clientSecret =
-  "YmXkfUpsaXzGpmwM2ia7ixCMm5QPBrIBwFpQtoLwdCpfyT1vchEytw5c6snsxKFNsb5cNskzOMScnT7k7yaAz5";
+const issuer = new URL(process.env.KEYCLOAK_ISSUER);
+const client_id = process.env.KEYCLOAK_CLIENT_ID;
+const clientSecret = process.env.KEYCLOAK_CLIENT_SECRET;
+
 const config = await client.discovery(
   issuer,
   client_id,
@@ -22,15 +22,12 @@ const config = await client.discovery(
 );
 const metadata = config.serverMetadata();
 
-const JWKS = createRemoteJWKSet(
-  new URL(metadata.jwks_uri)
-);
+const JWKS = createRemoteJWKSet(new URL(metadata.jwks_uri));
 
-const LOGOUT_EVENT =
-  "http://schemas.openid.net/event/backchannel-logout";
+const LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout";
 const publicKey = `-----BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApIozgrFQ0wo9TipEf2hahgkuysM4KiF7F2BRtwrviXyEVPc2Fy2dMp2bnpXAeh00J9e4DBUOE0Bbw+3wofk1Da0eQICKeI7tPnBR6ol1HJlBpLPePJvuWhnH/GBxSMakJjMapmPykCwthEMkMUmXSUJdOXtjOfneyF3lWw1zWqzjStEeCukw/X2J/0uJBYUZL6wbQ4a0PWFEwQzKXxmyLdHx5X45yXp5PljQUd3qZPNAtBsjwBnfXSK2XwuS+OocxSLWQoiTBl0e/0/emS0iruQ6SGll8ZFGNIQvp/KREyyZY2pDi8h8ORe3+OroofZILhQT6mATTkvOVnLv6+GIYwIDAQAB
------END PUBLIC KEY-----`
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4QXFWEA2D+2ejExkZzeK+jvehz9leXNuI8QweBmOp9KjYGS2TpvEw4ft5qHV/O+eKRiCYZohk5tDZ58zT0MoT0qx2LJ4QwqaW1xUoFFCTSaHKWGPLYafsD4Ybk0Ql+V9bC9CBoon9IW5wGewzjChIbsGIpAzP5FrUfuB92O+5XJ/7CiCtRO5O2UNjxGT1kjvhUWjbTBlz2DOvCDR+OEhWv1CxuORizbgNjmwmqH8JHkJPElBBV7uoLLr9Y2MU3dprtJ95R//tsyOoG8U7dUMEMvzHOlabVwTmM9arb36y+FjC+jHXU0ISOWz0+tMW7YkEA/vs27b0GT4FZw9Kxs0lQIDAQAB
+-----END PUBLIC KEY-----`;
 
 const redirect_uri = "http://localhost:4000/auth/callback";
 
@@ -45,7 +42,7 @@ export async function keycloakLoginUrl(req, res) {
     scope: "openid email profile",
     code_challenge,
     code_challenge_method: "S256",
-    prompt: "login",
+    // prompt: "login",
     nonce,
     state,
   };
@@ -132,30 +129,42 @@ export async function loginHandler(req, res) {
 export async function logoutHandler(req, res) {
   try {
     const sid = req.cookies.sid;
+
     const userSessions = JSON.parse(readFileSync(sessionPath, "utf-8"));
+
     const currentUserSessionIdx = userSessions.findIndex(
       (session) => session.sessionId === sid,
     );
-    const currentUserSession = userSessions[currentUserSessionIdx];
-    if (currentUserSessionIdx != -1) {
-      userSessions.splice(currentUserSessionIdx, 1);
-      writeFileSync(sessionPath, JSON.stringify(userSessions));
+
+    // Validate session existence first
+    if (!sid || currentUserSessionIdx === -1) {
+      res.clearCookie("sid", cookieOption());
+
+      return res.status(200).json({
+        redirectTo: "http://localhost:5500",
+      });
     }
 
+    const currentUserSession = userSessions[currentUserSessionIdx];
+
+    // Generate logout URL
     const logoutUrl = client.buildEndSessionUrl(config, {
       client_id,
       post_logout_redirect_uri: "http://localhost:5500",
       id_token_hint: currentUserSession.id_token,
-      // state: client.randomState(),
     });
-    console.log(logoutUrl);
+
+    // Remove application session
+    userSessions.splice(currentUserSessionIdx, 1);
+    writeFileSync(sessionPath, JSON.stringify(userSessions));
 
     // Clear application session cookie
-    res.clearCookie("sid", cookieOption()); // Redirect to Keycloak logout endpoint
-    console.log(logoutUrl);
-    // return res.redirect(302, logoutUrl.toString());
-    return res.status(200).json({ redirectTo: logoutUrl });
+    res.clearCookie("sid", cookieOption());
+
+    return res.status(200).json({ redirectTo: logoutUrl.toString() });
   } catch (error) {
+    console.error("Logout failed:", error.name);
+
     return res.status(500).json({
       message: "Logout failed.",
     });
@@ -167,40 +176,40 @@ const BACKCHANNEL_LOGOUT_EVENT =
 export async function backchannelLogoutHandler(req, res) {
   const { logout_token } = req.body ?? {};
 
-  if (typeof logout_token !== "string") {
+  if (typeof logout_token !== "string" || !logout_token) {
     return res.sendStatus(400);
   }
 
-  let payload;
+  let sid;
 
   // Verify Keycloak logout token
   try {
-    payload = jwt.verify(logout_token, publicKey, {
-      algorithms: ["RS256"],
-      issuer: issuer.toString(),
+    const { payload } = await jwtVerify(logout_token, JWKS, {
+      issuer: metadata.issuer,
       audience: client_id,
-      maxAge: "5m",
+      algorithms: ["RS256"],
+      requiredClaims: ["iat", "jti", "events", "sid", "exp"],
+      maxTokenAge: "5 minutes",
       clockTolerance: 5,
     });
 
     const event = payload.events?.[BACKCHANNEL_LOGOUT_EVENT];
 
-    // Validate logout token claims
+    // Validate logout-specific claims
     if (
       !event ||
       typeof event !== "object" ||
       Array.isArray(event) ||
       typeof payload.sid !== "string" ||
       !payload.sid ||
-      typeof payload.exp !== "number" ||
-      typeof payload.iat !== "number" ||
-      payload.iat > Date.now() / 1000 + 5 ||
       typeof payload.jti !== "string" ||
+      !payload.jti ||
       Object.hasOwn(payload, "nonce")
     ) {
       return res.sendStatus(400);
     }
 
+    sid = payload.sid;
   } catch (error) {
     console.error("Invalid logout token:", error.name);
     return res.sendStatus(400);
@@ -208,21 +217,15 @@ export async function backchannelLogoutHandler(req, res) {
 
   // Remove application sessions
   try {
-    const sessions = JSON.parse(
-      readFileSync(sessionPath, "utf-8")
-    );
+    const sessions = JSON.parse(readFileSync(sessionPath, "utf-8"));
 
     const updatedSessions = sessions.filter(
-      (session) => session.keycloakSid !== payload.sid
+      (session) => session.keycloakSid !== sid,
     );
 
-    writeFileSync(
-      sessionPath,
-      JSON.stringify(updatedSessions, null, 2)
-    );
+    writeFileSync(sessionPath, JSON.stringify(updatedSessions, null, 2));
 
     return res.sendStatus(200);
-
   } catch (error) {
     console.error("Session removal failed:", error.name);
     return res.sendStatus(500);
@@ -243,8 +246,6 @@ export function cookieOption(maxAge) {
 
   return options;
 }
-
-
 
 // const { payload } = await jwtVerify(logout_token, JWKS, {
 //   issuer: metadata.issuer,
@@ -270,4 +271,4 @@ export function cookieOption(maxAge) {
 // }
 
 // Backchannel Logout flow
-// Isme Keycloak automatically tumhare backend ko notify karega jab administrator kisi user ka session terminate karega. 
+// Isme Keycloak automatically tumhare backend ko notify karega jab administrator kisi user ka session terminate karega.

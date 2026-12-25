@@ -1,12 +1,13 @@
 import express from "express";
 import { OAuth2Client } from "google-auth-library";
+import "dotenv/config";
 const app = express();
 const client = new OAuth2Client({
   redirectUri: "http://localhost:4000/google/callback",
   client_id: process.env.client_id,
   client_secret: process.env.client_secret,
 });
-// console.log(process.env.client_id);
+console.log(process.env.client_id);
 // console.log(process.env.client_secret);
 app.use(express.json());
 app.use((req, res, next) => {
