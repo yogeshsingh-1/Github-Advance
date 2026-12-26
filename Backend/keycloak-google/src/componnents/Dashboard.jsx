@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 // import { GoogleLogin } from "@react-oauth/google";
 const Dashboard = () => {
   const url = "http://localhost:4000";
   const [user, setUser] = useState(null);
+  const navigate = useNavigate();
   async function userSession() {
     try {
       const { data } = await axios.get(`${url}/home`, {
@@ -56,16 +58,6 @@ const Dashboard = () => {
     const { data } = await axios.delete(url, { withCredentials: true });
     console.log(data);
   }
-  // const handleSuccess = async ({ credential }) => {
-  //   console.log(credential);
-  //   const { data } = await axios.post(
-  //     `${url}/auth/google`,
-  //     { credential },
-  //     { withCredentials: true },
-  //   );
-
-  //   console.log(data);
-  // };
   return (
     <>
       <div className="flex w-full h-14 bg-zinc-400 items-center pl-20 pr-15 justify-between ">
@@ -73,10 +65,10 @@ const Dashboard = () => {
         <div className="flex gap-4 items-center">
           <div className="font-semibold">{user?.name?.toUpperCase()}</div>
           <button
-            onClick={handleLogoutFromMygstcafe}
+            onClick={() => navigate("/ciba")}
             className="rounded-sm px-4 py-1 bg-red-700 text-white cursor-pointer text-sm font-semibold"
           >
-            Logout from mygstcafe
+            CIBA Login
           </button>
           {user ? (
             <button

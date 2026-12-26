@@ -10,6 +10,7 @@ import {
   logoutHandler,
   keycloakLoginUrl,
   backchannelLogoutHandler,
+  keycloakCIBA
 } from "./controller/keycloak.controller.js";
 
 const app = express();
@@ -40,6 +41,7 @@ app.get("/auth/callback", loginHandler);
 
 app.post("/auth/backchannel-logout", backchannelLogoutHandler);
 app.post("/logout", csrfProtection, logoutHandler);
+app.post("/auth/ciba", keycloakCIBA);
 // Protected Routes
 app.use(authMiddleware);
 // app.post("/logout", logoutHandler);

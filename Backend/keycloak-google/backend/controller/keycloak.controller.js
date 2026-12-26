@@ -233,7 +233,52 @@ export async function backchannelLogoutHandler(req, res) {
     return res.sendStatus(500);
   }
 }
+export async function keycloakCIBA(req, res) {
+  try {
+    const { username } = req.body ?? {};
 
+    if (typeof username !== "string" || !username.trim()) {
+      return res.status(400).json({
+        message: "Username is required",
+      });
+    }
+
+    const response =
+      await client.initiateBackchannelAuthentication(config, {
+        scope: "openid email profile",
+        login_hint: username.trim(),
+      });
+
+    const tokens =
+      await client.pollBackchannelAuthenticationGrant(
+        config,
+        response
+      );
+
+    // Create application session here
+    // Store required tokens securely on the server
+    // Set httpOnly session cookie
+
+    return res.status(200).json({
+      message: "Authentication successful",
+    });
+  } catch (error) {
+    console.error("CIBA Authentication Failed:", error.name);
+
+     console.error("Name:", error.name);
+  console.error("Code:", error.code);
+  console.error("Message:", error.message);
+
+  if (error.cause instanceof Response) {
+    console.log("Status:", error.cause.status);
+    console.log("URL:", error.cause.url);
+    console.log("Body:", await error.cause.clone().text());
+  }
+
+  return res.sendStatus(500);
+    return res.sendStatus(500);
+  }
+}
 export function cookieOption(maxAge) {
   const options = {
     httpOnly: true,
@@ -274,3 +319,6 @@ export function cookieOption(maxAge) {
 
 // Backchannel Logout flow
 // Isme Keycloak automatically tumhare backend ko notify karega jab administrator kisi user ka session terminate karega.
+
+
+// .\kc.bat start-dev --spi-ciba-auth-channel--ciba-http-auth-channel--http-authentication-channel-uri=http://localhost:4000/ciba/request
