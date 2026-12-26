@@ -5,6 +5,7 @@ import { sessionPath } from "../app.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import jwt from "jsonwebtoken";
+import "dotenv/config";
 const SESSION_TTL = 6 * 60 * 60 * 1000;
 const authTransactions = new Map();
 const issuer = new URL(process.env.KEYCLOAK_ISSUER);
@@ -17,9 +18,10 @@ const config = await client.discovery(
   clientSecret,
   undefined,
   {
-    execute: [client.allowInsecureRequests],
+    execute: [client.allowInsecureRequests], // openid-client ko HTTP protocol par requests send karne ki permission deta hai.
   },
 );
+
 const metadata = config.serverMetadata();
 
 const JWKS = createRemoteJWKSet(new URL(metadata.jwks_uri));

@@ -43,7 +43,7 @@ app.post("/logout", csrfProtection, logoutHandler);
 // Protected Routes
 app.use(authMiddleware);
 // app.post("/logout", logoutHandler);
-
+// app.use()
 app.get("/home", (req, res) => {
   const { sub, name } = req.user;
   return res.status(200).json({ sub, name });
