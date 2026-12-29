@@ -78,7 +78,7 @@ sudo which nginx
 
 ---
 
-### 🩺 10. check the nginx file is sahi
+### 🩺 10. check the nginx file is syntax is ok or not.
 
 ```bash
 sudo nginx -t
