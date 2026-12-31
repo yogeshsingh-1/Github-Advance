@@ -54,3 +54,6 @@ app.get("/home", (req, res) => {
 app.listen("4000", "0.0.0.0", () =>
   console.log("server is listening on port 4000"),
 );
+
+
+// http://host.docker.internal:4000/auth/backchannel-logout
